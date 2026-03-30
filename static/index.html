@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Lead Research Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0a0a0f; }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+        }
+
+        .glass-hover:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .glow-border {
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.1), inset 0 0 20px rgba(96, 165, 250, 0.05);
+        }
+
+        .pulse-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+            opacity: 0;
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        @keyframes slideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-line {
+            width: 2px;
+            background: linear-gradient(to bottom, rgba(96,165,250,0.5), transparent);
+        }
+
+        .email-tab.active {
+            background: rgba(96, 165, 250, 0.15);
+            border-color: rgba(96, 165, 250, 0.4);
+            color: #93c5fd;
+        }
+
+        .copy-btn:active { transform: scale(0.95); }
+
+        .bg-grid {
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .input-glow:focus {
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.3), 0 0 30px rgba(96, 165, 250, 0.1);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen text-gray-200 bg-grid">
+
+    <!-- Ambient background glow -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden">
+        <div class="absolute -top-40 -left-40 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/3 -right-40 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-40 left-1/3 w-96 h-96 bg-pink-500/5 rounded-full blur-3xl"></div>
+    </div>
+
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+
+        <!-- Header -->
+        <header class="text-center mb-12 sm:mb-16">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs text-gray-400 mb-6">
+                <div class="pulse-dot bg-green-400"></div>
+                AI-Powered Lead Intelligence
+            </div>
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-800 tracking-tight mb-4">
+                <span class="text-white">Research any company.</span><br>
+                <span class="gradient-text">Generate perfect outreach.</span>
+            </h1>
+            <p class="text-gray-500 text-lg max-w-2xl mx-auto">
+                Enter a website URL and let AI analyze the business, identify pain points, and craft personalized cold emails in seconds.
+            </p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="max-w-2xl mx-auto mb-16">
+            <div class="glass rounded-2xl p-2">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                        type="text"
+                        id="urlInput"
+                        placeholder="Enter company website URL..."
+                        class="flex-1 bg-white/5 text-white placeholder-gray-500 rounded-xl px-5 py-4 text-base outline-none input-glow transition-all duration-300"
+                    >
+                    <button
+                        id="researchBtn"
+                        onclick="startResearch()"
+                        class="px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl transition-all duration-200 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Research
+                    </button>
+                </div>
+            </div>
+            <div class="flex justify-center mt-4">
+                <button
+                    onclick="tryExample()"
+                    class="text-sm text-gray-500 hover:text-gray-300 transition-colors underline underline-offset-4 decoration-gray-700 hover:decoration-gray-500"
+                >
+                    Try with example: stripe.com
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Section (hidden by default) -->
+        <div id="progressSection" class="hidden max-w-md mx-auto mb-16">
+            <div class="glass rounded-2xl p-6 space-y-4">
+                <div id="step1" class="flex items-center gap-4 text-gray-500">
+                    <div class="w-8 h-8 rounded-full border border-gray-700 flex items-center justify-center flex-shrink-0">
+                        <span class="text-xs">1</span>
+                    </div>
+                    <span class="text-sm">Scraping website pages...</span>
+                </div>
+                <div id="step2" class="flex items-center gap-4 text-gray-500">
+                    <div class="w-8 h-8 rounded-full border border-gray-700 flex items-center justify-center flex-shrink-0">
+                        <span class="text-xs">2</span>
+                    </div>
+                    <span class="text-sm">Analyzing business with AI...</span>
+                </div>
+                <div id="step3" class="flex items-center gap-4 text-gray-500">
+                    <div class="w-8 h-8 rounded-full border border-gray-700 flex items-center justify-center flex-shrink-0">
+                        <span class="text-xs">3</span>
+                    </div>
+                    <span class="text-sm">Generating personalized emails...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Section -->
+        <div id="errorSection" class="hidden max-w-2xl mx-auto mb-16">
+            <div class="bg-red-500/10 border border-red-500/20 rounded-2xl p-6">
+                <div class="flex items-start gap-3">
+                    <svg class="w-5 h-5 text-red-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                    </svg>
+                    <p id="errorMessage" class="text-red-300 text-sm"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section (hidden by default) -->
+        <div id="resultsSection" class="hidden space-y-8">
+
+            <!-- Company Overview Card -->
+            <div class="slide-up glass rounded-2xl p-6 sm:p-8">
+                <div class="mb-6">
+                    <div class="flex items-center gap-3 mb-1">
+                        <h2 id="companyName" class="text-2xl sm:text-3xl font-bold text-white"></h2>
+                    </div>
+                    <p id="companyIndustry" class="text-blue-400 text-sm font-medium uppercase tracking-wider mb-3"></p>
+                    <span id="companySize" class="inline-block text-xs text-gray-400 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 leading-relaxed max-w-full"></span>
+                </div>
+                <p id="companyDescription" class="text-gray-300 mb-6 leading-relaxed"></p>
+
+                <div class="grid sm:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Products & Services</h3>
+                        <ul id="productsList" class="space-y-2"></ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Target Audience</h3>
+                        <p id="targetAudience" class="text-gray-400 text-sm leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pain Points -->
+            <div class="slide-up glass rounded-2xl p-6 sm:p-8" style="animation-delay: 0.1s">
+                <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    Identified Pain Points
+                </h3>
+                <div id="painPointsList" class="space-y-3"></div>
+            </div>
+
+            <!-- Emails Section -->
+            <div class="slide-up glass rounded-2xl p-6 sm:p-8" style="animation-delay: 0.2s">
+                <h3 class="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                    Personalized Outreach Emails
+                </h3>
+
+                <!-- Email Tabs -->
+                <div class="flex gap-2 mb-6 overflow-x-auto">
+                    <button onclick="showEmail(0)" data-tab="0" class="email-tab active px-4 py-2 rounded-lg text-sm font-medium border border-white/10 transition-all whitespace-nowrap">
+                        Initial Outreach
+                    </button>
+                    <button onclick="showEmail(1)" data-tab="1" class="email-tab px-4 py-2 rounded-lg text-sm font-medium text-gray-400 border border-transparent hover:border-white/10 transition-all whitespace-nowrap">
+                        Value-Add Follow-up
+                    </button>
+                    <button onclick="showEmail(2)" data-tab="2" class="email-tab px-4 py-2 rounded-lg text-sm font-medium text-gray-400 border border-transparent hover:border-white/10 transition-all whitespace-nowrap">
+                        Break-up Email
+                    </button>
+                </div>
+
+                <!-- Email Content -->
+                <div id="emailContent" class="bg-white/5 rounded-xl p-5 sm:p-6 relative">
+                    <div class="mb-4 pb-4 border-b border-white/10">
+                        <span class="text-xs text-gray-500 uppercase tracking-wider">Subject</span>
+                        <p id="emailSubject" class="text-white font-medium mt-1"></p>
+                    </div>
+                    <div id="emailBody" class="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap"></div>
+                    <button
+                        onclick="copyEmail()"
+                        class="copy-btn absolute top-4 right-4 p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-all group"
+                        title="Copy email"
+                    >
+                        <svg id="copyIcon" class="w-4 h-4 text-gray-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <svg id="checkIcon" class="w-4 h-4 text-green-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-20 pt-8 border-t border-white/5">
+            <p class="text-gray-600 text-sm">
+                Built by <span class="text-gray-400 font-medium">Fahad Rashid</span> &mdash; AI Automation Consultant
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        let emailsData = [];
+        let currentEmailIndex = 0;
+
+        function tryExample() {
+            document.getElementById('urlInput').value = 'stripe.com';
+            document.getElementById('urlInput').focus();
+        }
+
+        async function startResearch() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                document.getElementById('urlInput').focus();
+                return;
+            }
+
+            const btn = document.getElementById('researchBtn');
+            btn.disabled = true;
+            btn.textContent = 'Researching...';
+
+            // Hide previous results/errors
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.add('hidden');
+
+            // Show progress
+            const progress = document.getElementById('progressSection');
+            progress.classList.remove('hidden');
+            resetSteps();
+
+            // Animate steps with delays
+            activateStep('step1');
+
+            try {
+                // Simulate step timing while waiting for response
+                const stepTimer2 = setTimeout(() => {
+                    completeStep('step1');
+                    activateStep('step2');
+                }, 3000);
+
+                const stepTimer3 = setTimeout(() => {
+                    completeStep('step2');
+                    activateStep('step3');
+                }, 8000);
+
+                const response = await fetch('/api/research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url }),
+                });
+
+                clearTimeout(stepTimer2);
+                clearTimeout(stepTimer3);
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Something went wrong');
+                }
+
+                const data = await response.json();
+
+                // Complete all steps
+                completeStep('step1');
+                completeStep('step2');
+                completeStep('step3');
+
+                await new Promise(r => setTimeout(r, 500));
+                progress.classList.add('hidden');
+
+                displayResults(data);
+
+            } catch (error) {
+                progress.classList.add('hidden');
+                showError(error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Research';
+            }
+        }
+
+        function resetSteps() {
+            ['step1', 'step2', 'step3'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'flex items-center gap-4 text-gray-500';
+                const circle = el.querySelector('div');
+                circle.className = 'w-8 h-8 rounded-full border border-gray-700 flex items-center justify-center flex-shrink-0';
+                circle.innerHTML = `<span class="text-xs">${id.slice(-1)}</span>`;
+            });
+        }
+
+        function activateStep(id) {
+            const el = document.getElementById(id);
+            el.className = 'flex items-center gap-4 text-blue-400';
+            const circle = el.querySelector('div');
+            circle.className = 'w-8 h-8 rounded-full border border-blue-500 bg-blue-500/10 flex items-center justify-center flex-shrink-0';
+            circle.innerHTML = `<div class="pulse-dot bg-blue-400"></div>`;
+        }
+
+        function completeStep(id) {
+            const el = document.getElementById(id);
+            el.className = 'flex items-center gap-4 text-green-400';
+            const circle = el.querySelector('div');
+            circle.className = 'w-8 h-8 rounded-full border border-green-500 bg-green-500/10 flex items-center justify-center flex-shrink-0';
+            circle.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorSection').classList.remove('hidden');
+        }
+
+        function displayResults(data) {
+            const { research, emails } = data;
+            emailsData = emails;
+
+            // Company info
+            document.getElementById('companyName').textContent = research.company_name;
+            document.getElementById('companyIndustry').textContent = research.industry;
+            document.getElementById('companyDescription').textContent = research.description;
+            document.getElementById('companySize').textContent = research.company_size_estimate;
+            document.getElementById('targetAudience').textContent = research.target_audience;
+
+            // Products
+            const productsList = document.getElementById('productsList');
+            productsList.innerHTML = research.products_services.map(p =>
+                `<li class="flex items-center gap-2 text-sm text-gray-400">
+                    <div class="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0"></div>
+                    ${escapeHtml(p)}
+                </li>`
+            ).join('');
+
+            // Pain points
+            const painPoints = document.getElementById('painPointsList');
+            painPoints.innerHTML = research.pain_points.map((p, i) =>
+                `<div class="flex items-start gap-3 p-3 rounded-lg bg-amber-500/5 border border-amber-500/10">
+                    <span class="text-amber-400/60 text-xs font-mono mt-0.5">${String(i + 1).padStart(2, '0')}</span>
+                    <p class="text-gray-300 text-sm">${escapeHtml(p)}</p>
+                </div>`
+            ).join('');
+
+            // Emails
+            showEmail(0);
+
+            // Show results
+            document.getElementById('resultsSection').classList.remove('hidden');
+
+            // Scroll to results
+            setTimeout(() => {
+                document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        function showEmail(index) {
+            currentEmailIndex = index;
+            const email = emailsData[index];
+            if (!email) return;
+
+            document.getElementById('emailSubject').textContent = email.subject;
+            document.getElementById('emailBody').textContent = email.body;
+
+            // Update tabs
+            document.querySelectorAll('.email-tab').forEach((tab, i) => {
+                if (i === index) {
+                    tab.classList.add('active');
+                    tab.classList.remove('text-gray-400');
+                } else {
+                    tab.classList.remove('active');
+                    tab.classList.add('text-gray-400');
+                }
+            });
+        }
+
+        function copyEmail() {
+            const email = emailsData[currentEmailIndex];
+            if (!email) return;
+
+            const text = `Subject: ${email.subject}\n\n${email.body}`;
+            navigator.clipboard.writeText(text).then(() => {
+                document.getElementById('copyIcon').classList.add('hidden');
+                document.getElementById('checkIcon').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('copyIcon').classList.remove('hidden');
+                    document.getElementById('checkIcon').classList.add('hidden');
+                }, 2000);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Allow Enter key to trigger research
+        document.getElementById('urlInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') startResearch();
+        });
+    </script>
+</body>
+</html>
